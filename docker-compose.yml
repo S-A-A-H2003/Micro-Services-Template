@@ -1,0 +1,94 @@
+version: "3.9"
+
+services:
+
+  # ---------- API GATEWAY ----------
+  api-gateway:
+    image: nginx:alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - authentication-service
+      - client-service
+    networks:
+      - microservices-net
+
+  # ---------- AUTHENTICATION SERVICE ----------
+  authentication-service:
+    build: ./authentication-service
+    container_name: authentication-service
+    ports:
+      - "8001:80"
+    volumes:
+      - ./authentication-service:/var/www/html
+    environment:
+      - DB_HOST=authentication-db
+      - DB_DATABASE=authentication_db
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+    depends_on:
+      - authentication-db
+    networks:
+      - microservices-net
+
+  authentication-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: authentication_db
+    volumes:
+      - authentication-db-data:/var/lib/mysql
+      - ./authentication-service/docker/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+    networks:
+      - microservices-net
+
+  # ---------- CLIENT SERVICE ----------
+  client-service:
+    build: ./client-service
+    container_name: client-service
+    ports:
+      - "8002:80"
+    volumes:
+      - ./client-service:/var/www/html
+      - ./client-service/docker/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+    environment:
+      - DB_HOST=client-db
+      - DB_DATABASE=client_db
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+    depends_on:
+      - client-db
+    networks:
+      - microservices-net
+
+  client-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: client_db
+    volumes:
+      - client-db-data:/var/lib/mysql
+    networks:
+      - microservices-net
+
+  # ---------- RABBITMQ ----------
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"    # connection with apps port
+      - "15672:15672"  # manage interface port(http://localhost:15672)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  authentication-db-data:
+  client-db-data:
