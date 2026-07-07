@@ -13,12 +13,7 @@ After the build finishes, set up each service:
 
 ```bash
 docker compose exec client-service php artisan migrate
-docker compose exec client-service composer require vladimir-yuldashev/laravel-queue-rabbitmq
-docker compose exec client-service composer require php-amqplib/php-amqplib
-
 docker compose exec authentication-service php artisan migrate
-docker compose exec authentication-service composer require vladimir-yuldashev/laravel-queue-rabbitmq
-docker compose exec authentication-service composer require php-amqplib/php-amqplib
 ```
 
 ## .env for client service
@@ -81,9 +76,9 @@ docker compose up -d --build
 
 | Service | URL |
 |---|---|
-| API Gateway | http://localhost:8000 |
-| Client Service | http://localhost:8001 |
-| Authentication Service | http://localhost:8002 |
+| API Gateway | http://localhost:8000/ (authentication or client) |
+| Client Service | http://localhost:8001/authentication |
+| Authentication Service | http://localhost:8002/client |
 | RabbitMQ Management | http://localhost:15672 (guest/guest) |
 
 ## Useful commands
